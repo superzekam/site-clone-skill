@@ -7,194 +7,194 @@
  ╚══════╝╚═╝   ╚═╝   ╚══════╝     ╚═════╝╚══════╝ ╚═════╝ ╚═╝  ╚═══╝╚══════╝
 ```
 
-**Point Claude Code at a URL. Get back a teardown doc and a verified, near pixel-identical rebuild.**
+**Claude Code'a bir URL verin. Karşılığında siteyi açıklayan bir belge ve doğrulanmış, piksellere neredeyse birebir uyan bir yeniden yapım alın.**
 
-`/clone-site https://some.site/` → measures the live page in a real browser, explains every effect with its exact runtime parameters, rebuilds it, then proves the result with an automated pixel diff against the original.
+`/clone-site https://some.site/` → canlı sayfayı gerçek bir tarayıcıda ölçer, her efekti çalışma zamanındaki kesin parametreleriyle açıklar, sayfayı yeniden oluşturur ve sonucu otomatik piksel karşılaştırmasıyla doğrular.
 
 ```
-@1440: orig 8791px clone 8791px | mean 0.00% worst 0.00%
-@768:  orig 10326px clone 10326px | mean 0.01% worst 0.12%
-@390:  orig 12312px clone 12312px | mean 0.01% worst 0.10%
+@1440: özgün 8791px klon 8791px | ortalama %0,00 en kötü %0,00
+@768:  özgün 10326px klon 10326px | ortalama %0,01 en kötü %0,12
+@390:  özgün 12312px klon 12312px | ortalama %0,01 en kötü %0,10
 ```
-<sub>Real output from the [plinthai.xyz](examples/plinthai-teardown.md) run — DOM track diffed against the live site with GPU canvases masked.</sub>
+<sub>[plinthai.xyz](examples/plinthai-teardown.md) çalıştırmasından gerçek çıktı — GPU canvas'ları maskelenerek DOM izi canlı siteyle karşılaştırıldı.</sub>
 
 ---
 
-## What's in the box
+## Pakette neler var?
 
-One repo, one install, **one command**. `/clone-site <url>` runs the whole pipeline: it clones, verifies, then asks *"make it yours now?"* and hands into `/remix-site`. Under the hood that is four skills — two of them (`dom-clone`, `shader-extract`) are internal tracks clone-site calls for you and are hidden from the `/` menu; `remix-site` is visible so you can re-enter it on an existing clone later.
+Tek depo, tek kurulum, **tek komut**. `/clone-site <url>` tüm süreci yürütür: siteyi klonlar, doğrular, ardından *"Şimdi bunu kendine göre uyarlayalım mı?"* diye sorup `/remix-site`'a devreder. Altta, birlikte çalışan dört beceri bulunur:
 
 ```
- /clone-site <url>  ──▶  verified clone  ──▶  /remix-site <dir>  ──▶  your site
+ /clone-site <url>  ──▶  doğrulanmış klon  ──▶  /remix-site <dir>  ──▶  sizin siteniz
       │                                            │
-      ├─ dom-clone       (DOM/CSS track)           ├─ tokenize → re-skin → 3 directions → tweak panel
-      └─ shader-extract  (WebGL/canvas track)      └─ reads the clone's TEARDOWN / tokens / motion / site
+      ├─ dom-clone       (DOM/CSS hattı)           ├─ belirteçle → yeniden giydir → 3 tasarım → ayar paneli
+      └─ shader-extract  (WebGL/canvas hattı)      └─ klonun TEARDOWN / tokens / motion / site dosyalarını okur
 ```
 
-| Skill | Command | What it does | Needs |
+| Beceri | Komut | Ne yapar? | Gereksinimler |
 |---|---|---|---|
-| **clone-site** | `/clone-site <url> [--analyze-only]` | The coordinator. Probes the live page, writes `TEARDOWN.md`, routes DOM vs GPU, builds, runs the pixel diff. | `dom-clone`, `shader-extract`, a browser tool |
-| **dom-clone** *(internal)* | — | The DOM/CSS track: exact computed values → specs → components. Called by clone-site; hidden from the menu. |\|dir>` | The DOM/CSS track: exact computed values → specs → components. Usually driven by clone-site; usable alone for pages with no GPU effects. | a browser tool |
-| **shader-extract** *(internal)* | — | The GPU track\|surface>` | The GPU track: evidence-gated capture/replay of one WebGL/WebGPU/canvas surface. Wraps the MIT [web-shader-extractor](https://github.com/lixiaolin94/skills). | a browser tool |
-| **remix-site** | `/remix-site <clone-dir> [--phase …]` | The step after a verified clone: tokenize → re-skin (your brand/copy/assets) → three directions (asks *subtle/medium/big* + anchors) → live gallery → tweak panel. | a clone-site output dir (or any Vite site + one probe run) |
+| **clone-site** | `/clone-site <url> [--analyze-only]` | Koordinatör. Canlı sayfayı inceler, `TEARDOWN.md` yazar, DOM ile GPU işlerini yönlendirir, projeyi oluşturur ve piksel farkını çalıştırır. | `dom-clone`, `shader-extract` |
+| **dom-clone** *(dahili)* | — | DOM/CSS hattı: tam hesaplanmış değerlerden teknik özelliklere ve bileşenlere gider. `clone-site` tarafından çağrılır; menüde gösterilmez. | — |
+| **shader-extract** *(dahili)* | — | GPU hattı: tek bir WebGL/WebGPU/canvas yüzeyinin kanıta dayalı yakalanması ve yeniden oynatılması. MIT lisanslı [web-shader-extractor](https://github.com/lixiaolin94/skills) aracını sarar. | — |
+| **remix-site** | `/remix-site <clone-dir> [--phase …]` | Doğrulanmış klondan sonraki adım: belirteçlere ayırır → yeniden giydirir (markanız/metniniz/görselleriniz) → üç tasarım yönü sunar → ayar paneli açar. | — |
 
-**Install everything** (recommended — clone-site won't run without its two sub-skills):
+**Hepsini kurun** (önerilen — `clone-site` iki alt becerisi olmadan çalışmaz):
 
 ```bash
 git clone https://github.com/cth9191/site-clone.git
 cp -r site-clone/skills/* ~/.claude/skills/
 ```
 
-**Install selectively:** copy only the folders you want. Minimum viable sets:
-- Teardowns only (`--analyze-only`): `clone-site` + `dom-clone` + `shader-extract`
-- Remix a site you already have: `remix-site` + `clone-site` (remix borrows clone-site's probe scripts when there's no teardown)
+**Seçerek kurulum:** Yalnızca istediğiniz klasörleri kopyalayın. Asgari kurulumlar:
+- Yalnızca analiz (`--analyze-only`): `clone-site` + `dom-clone` + `shader-extract`
+- Elinizdeki bir siteyi yeniden uyarlamak: `remix-site` + `clone-site` (`remix-site`, teardown yoksa `clone-site`'ın inceleme betiklerini kullanır)
 
-Restart Claude Code (or start a new session) after copying; the skills show up under `/`.
+Kopyalama işleminden sonra Claude Code'u yeniden başlatın (veya yeni bir oturum açın); beceriler `/` altında görünür.
 
-**Typical session:**
+**Tipik oturum:**
 
 ```
-/clone-site https://www.example.com/          # ~10–45 min → output/www.example.com/ + TEARDOWN.md + QA report
-# …clone-site ends with "Make it yours now?" — say yes and remix-site takes over, or later:
-/remix-site output/www.example.com/           # stops 3× for your input: brand brief → direction pick → panel
+/clone-site https://www.example.com/          # yaklaşık 10–45 dk → output/www.example.com/ + TEARDOWN.md + QA raporu
+# …clone-site "Bunu kendine göre uyarlayalım mı?" sorusuyla biter — evet deyin, remix-site devralsın; ya da daha sonra:
+/remix-site output/www.example.com/           # sizden 3 kez girdi ister: marka özeti → tasarım seçimi → panel
 ```
 
-Each skill also triggers on plain language (*"how did they build this?"*, *"make this mine"*, *"give me three versions"*), so you rarely need the slash form.
+Her beceri doğal dille de tetiklenebilir (*"Bunu nasıl yapmışlar?"*, *"bunu bana göre uyarla"*, *"üç farklı sürüm hazırla"*); bu yüzden `/` komutlarını kullanmanız çoğu zaman gerekmez.
 
-## Why this exists
+## Neden geliştirildi?
 
-Most "clone this website" attempts fail the same two ways:
+"Bu web sitesini klonla" denemelerinin çoğu aynı iki nedenle başarısız olur:
 
-1. **They read source instead of measuring the page.** A minified bundle is the *compiled* form of a site. Class names are hashed, GSAP configs live in closures, CSS is atomic. Paraphrasing that through an LLM gives you "uses scroll animations" when you needed `scrub: 1, start: "top 82%", end: "center center"`. The running page has all of it — `ScrollTrigger.getAll()`, `document.getAnimations()`, `getComputedStyle()` — you just have to ask.
-2. **Nobody checks the result.** A rebuild that "looks right" in a screenshot is usually 2–5% off in ways that read as *AI slop*: spacing drift, wrong weights, approximated colors. Without a measure → build → diff → fix loop, 1:1 is a vibe, not a fact.
+1. **Sayfayı ölçmek yerine kaynak kodunu okurlar.** Küçültülmüş bir paket, sitenin *derlenmiş* hâlidir. Sınıf adları hash'lenmiştir, GSAP ayarları closure'larda saklanır, CSS atomiktir. Kaynak kodunu kabaca tarif etmek, neyin gerçekten ekranda olduğunu söylemez.
+2. **Kimse sonucu kontrol etmez.** Ekran görüntüsünde "doğru görünen" bir yeniden yapım, genellikle *yapay zekâ işi* hissi veren %2–5'lik hatalar barındırır: aralıklar kaymıştır, yazı kalınlığı yanlıştır, renkler yaklaşık seçilmiştir. Ölçülebilir bir kalite kontrolü olmadan "benziyor" demek yeterli değildir.
 
-This skill is built around fixing both. Its spine is a simple observation: a modern designy site is **two different materials welded together** — DOM/CSS that `getComputedStyle()` can reconstruct perfectly, and GPU canvases (WebGL, shaders, 3D) that it's completely blind to. Getting a clone right is mostly getting the **routing** right: sending each surface to the tool that can actually see it.
+Bu beceri ikisini de çözmeye odaklanır. Temel gözlem basit: modern ve tasarım odaklı bir site, **birbirine kaynaşmış iki farklı malzemeden** oluşur — `getComputedStyle()` ile yeniden kurulabilen DOM/CSS ve ayrı araçlar gerektiren GPU/canvas efektleri.
 
-## What you get
+## Ne elde edersiniz?
 
 ```
 output/<hostname>/
-├── TEARDOWN.md          ← human-readable blueprint: stack, measured design system,
-│                          every effect + how it works, assets, build plan
-├── surface-map.json     ← every visual region tagged DOM / WEBGL / CANVAS2D / VIDEO
-├── motion.json          ← exact animation params from the live runtime
-├── tokens-1440.json     ← frequency-ranked palette, type scale, spacing, fonts…
-├── ROUTING.md           ← which track owns which section
-├── captures/            ← per-section reference screenshots
-├── site/                ← the rebuilt project (Vite / Next, per target)
-└── qa/                  ← pixel-diff report + diff images per breakpoint
+├── TEARDOWN.md          ← okunabilir plan: teknoloji yığını, ölçülmüş tasarım sistemi,
+│                          her efektin işleyişi, varlıklar ve oluşturma planı
+├── surface-map.json     ← DOM / WEBGL / CANVAS2D / VIDEO olarak etiketlenmiş görsel bölgeler
+├── motion.json           ← canlı çalışma zamanından alınan kesin animasyon parametreleri
+├── tokens-1440.json      ← sıklığa göre sıralanmış palet, tipografi ölçeği, aralıklar, yazı tipleri…
+├── ROUTING.md            ← her bölümün hangi hatta ait olduğu
+├── captures/             ← bölümlere göre referans ekran görüntüleri
+├── site/                 ← yeniden oluşturulan proje (hedefe göre Vite / Next)
+└── qa/                   ← piksel farkı raporu ve kırılım noktalarına göre karşılaştırma görselleri
 ```
 
-Every claim in `TEARDOWN.md` carries an evidence tag — **CONFIRMED** (read from a runtime object or computed style), **OBSERVED** (seen during the scroll/hover sweep), or **INFERRED** (guessed from markup). Nothing gets upgraded. A clone built on CONFIRMED values mostly needs a diff pass to catch typos.
+`TEARDOWN.md` içindeki her iddia bir kanıt etiketi taşır: **CONFIRMED** (çalışma zamanı nesnesinden veya hesaplanmış stilden okundu), **OBSERVED** (kaydırma/üzerine gelme taramasında görüldü) ya da **INFERRED** (kanıtlardan çıkarım yapıldı). Böylece ölçümle çıkarımı birbirinden ayırabilirsiniz.
 
-Pass `--analyze-only` and it stops after the teardown — a couple of minutes for "how did they build this?"
+`--analyze-only` seçeneğini kullanırsanız süreç teardown belgesinden sonra durur — "bunu nasıl yapmışlar?" sorusuna yanıt almak birkaç dakika sürer.
 
-## How it works
+## Nasıl çalışır?
 
 ```
- ┌─────────────┐   ┌──────────────┐   ┌───────────────┐   ┌───────────┐   ┌────────────┐
- │ 1. RECON    │ → │ 2. SCAFFOLD  │ → │ 3. TWO TRACKS │ → │ 4. COMPOSE│ → │ 5. PIXEL QA│
- │ probes +    │   │ lightest     │   │ DOM ‖ GPU     │   │ mount GPU │   │ diff vs    │
- │ sweep →     │   │ substrate    │   │ in parallel   │   │ into DOM  │   │ original,  │
- │ TEARDOWN.md │   │ that fits    │   │               │   │ shell     │   │ 3 widths   │
- └─────────────┘   └──────────────┘   └───────────────┘   └───────────┘   └────────────┘
+ ┌─────────────┐   ┌──────────────┐   ┌───────────────┐   ┌───────────┐   ┌───────────┐
+ │ 1. İNCELEME │ → │ 2. İSKELET   │ → │ 3. İKİ HAT    │ → │ 4. BİRLEŞTİR│ → │ 5. PİKSEL QA│
+ │ araştır +   │   │ uygun en     │   │ DOM ‖ GPU     │   │ GPU'yu DOM │   │ özgünle    │
+ │ tara →      │   │ yalın temel  │   │ paralel çalış │   │ kabuğuna   │   │ karşılaştır│
+ │ TEARDOWN.md │   │              │   │               │   │ yerleştir  │   │ 3 genişlik │
+ └─────────────┘   └──────────────┘   └───────────────┘   └───────────┘   └───────────┘
 ```
 
-**1. Recon** — three probe scripts run inside the live page:
+**1. İnceleme** — üç araştırma betiği canlı sayfanın içinde çalışır:
 
-| Script | What it recovers |
+| Betik | Elde ettiği bilgiler |
 |---|---|
-| `surface-map.js` | Every canvas classified by the context it *actually* requested (instrumented `getContext` preload), videos, animated SVGs, smooth-scroll fingerprints → a routing plan |
-| `motion-probe.js` | Every GSAP tween + `ScrollTrigger.getAll()` (trigger / pin / start / end / scrub / vars), WAAPI animations with keyframes, CSS `@keyframes` + scroll-timelines, Lenis options, Swiper/Splide params, SplitText wrappers, transition signatures, IntersectionObservers + input listeners |
-| `tokens-probe.js` | Frequency-ranked palette, type scale, fonts + `@font-face` sources, spacing rhythm, radii, shadows, z-layers, breakpoints, `:root` custom props, section map, fixed chrome |
+| `surface-map.js` | Gerçekte hangi bağlamın istendiğine göre sınıflandırılmış tüm canvas'lar (`getContext` ön yüklemesi araçlandırılır), videolar, hareketli SVG'ler ve yumuşak kaydırma izleri → yönlendirme planı |
+| `motion-probe.js` | Tüm GSAP tween'leri ve `ScrollTrigger.getAll()` (tetikleyici / sabitleme / başlangıç / bitiş / scrub / değişkenler), keyframe'li WAAPI animasyonları, CSS `@keyframes` ve scroll-timeline'ları, Lenis seçenekleri |
+| `tokens-probe.js` | Sıklığa göre sıralanmış palet, tipografi ölçeği, yazı tipleri ve `@font-face` kaynakları, aralık düzeni, köşe yarıçapları, gölgeler, z-katmanları, kırılım noktaları, `:root` özel özellikleri, bölüm haritası ve sabit arayüz öğeleri |
 
-Then a scroll/hover/click sweep with screenshots, and — only for effects still unexplained — a targeted grep of the downloaded bundle. Never a summarized fetch.
+Ardından ekran görüntüleri eşliğinde kaydırma/üzerine gelme/tıklama taraması yapılır. Yalnızca hâlâ açıklanamayan efektler için indirilen paket üzerinde hedefli arama yapılır. İçeriği özetlenmiş bir fetch kullanılmaz.
 
-**2–3. Build** — two strategies for the DOM track:
+**2–3. Oluşturma** — DOM hattı için iki yaklaşım:
 
-- **Fidelity fast path** (default when the site ships scope-attributed CSS — Vue `data-v-*`, CSS Modules, Tailwind, styled-components): captured post-hydration HTML + the site's own stylesheets + rewritten asset paths = a byte-identical DOM layer. Only *behaviors* get rewritten, from `motion.json`. This is how the 0.00% above happened.
-- **Component rebuild** (`dom-clone`): per-section specs with exact computed values → clean components, for when you want a codebase to keep developing.
+- **Hızlı aslına uygunluk yolu** (site kapsamla ilişkilendirilmiş CSS kullanıyorsa varsayılandır — Vue `data-v-*`, CSS Modules, Tailwind, styled-components): hidratasyon sonrası HTML ve sitenin kendi stil sayfaları yakalanır.
+- **Bileşenleri yeniden oluşturma** (`dom-clone`): kesin hesaplanmış değerlerle bölüm bölüm teknik özellikler çıkarılır ve sürdürülebilir, temiz bileşenler yazılır.
 
-GPU surfaces go to **`shader-extract`** (evidence-gated capture/replay via Spector.js / WebGPU Inspector) — *unless* the bundle fingerprints a known library (Paper Shaders, Unicorn Studio, Spline, Rive, Lottie, R3F), in which case the skill installs the same package and passes the same props. That's SOURCE fidelity for free.
+GPU yüzeyleri **`shader-extract`**'e yönlendirilir (Spector.js / WebGPU Inspector ile kanıta dayalı yakalama ve yeniden oynatma). Paket bilinen bir kütüphanenin izlerini taşıyorsa (Paper Shaders, Unicorn Studio, Spline…), uygun yol buna göre seçilir.
 
-**5. QA** — Playwright + pixelmatch, original vs clone at 1440 / 768 / 390, GPU canvases masked, diffed per viewport slice so the report says *where* it's wrong (`y=19800 16%`), not just that it is. Section heights are compared first; a zero delta down the list localizes any remaining diff to behavior, not layout.
+**5. Kalite kontrolü** — Playwright + pixelmatch ile özgün ve klon 1440 / 768 / 390 genişliklerinde karşılaştırılır. GPU canvas'ları maskelenir; farklar görünüm dilimlerine göre raporlanır. Böylece rapor yalnızca "fark var" demez, *nerede* olduğunu da gösterir (`y=19800 %16`).
 
-## Install
+## Kurulum
 
-See **What's in the box** above — one `cp -r`, all four skills. Requirements: a browser you can drive from the session (the [`playwright-cli`](https://github.com/microsoft/playwright-cli) skill is recommended; any Playwright / Chrome MCP works with fewer features), Node ≥ 18 for the QA harness, and the Higgsfield MCP only if you want remix-site to generate replacement assets.
+Yukarıdaki **Pakette neler var?** bölümüne bakın — dört becerinin tümü için tek bir `cp -r` komutu yeterlidir. Gereksinimler: oturumdan kontrol edebileceğiniz bir tarayıcı (`playwright-cli` becerisi…) ve Claude Code.
 
-## Use
+## Kullanım
 
 ```
 /clone-site https://www.example.com/
 /clone-site https://www.example.com/ --analyze-only
-/site-teardown https://www.example.com/          # alias
+/site-teardown https://www.example.com/          # diğer ad
 ```
 
-Or just ask: *"how did they build this?"*, *"tear down this site"*, *"clone this but the hero is some WebGL thing"*.
+Ya da doğrudan isteyin: *"Bunu nasıl yapmışlar?"*, *"Bu siteyi incele"*, *"Bunu klonla ama hero kısmı WebGL gibi görünüyor"*.
 
-## Then make it yours: `/remix-site`
+## Sonra kendinize göre uyarlayın: `/remix-site`
 
-A clone is a *measured design system plus a proven structure* — and copying someone's site is not the point. `remix-site` is the step after the clone is verified. It consumes the clone's `TEARDOWN.md`, `tokens-*.json`, `motion.json`, and `site/` (never re-probes) and runs three phases that each stop for your call:
+Bir klon, *ölçülmüş bir tasarım sistemi ve doğrulanmış bir yapı* demektir — başkasının sitesini kopyalamak amaç değildir. `remix-site`, klon doğrulandıktan sonraki adımdır. Klonun `TEARDOWN.md` dosyasını, belirteçlerini, hareket ayarlarını ve kodunu kullanarak markanıza uygun bir sonuç oluşturur.
 
 ```
- ┌────────────────┐   ┌────────────────┐   ┌──────────────────┐   ┌─────────────────┐
- │ 0. TOKENIZE    │ → │ 1. RE-SKIN     │ → │ 2. 3 DIRECTIONS  │ → │ 3. TWEAK PANEL  │
- │ literals →     │   │ copy · brand · │   │ overrides files, │   │ 10–15 live      │
- │ var(--rx-*)    │   │ assets · fonts │   │ side-by-side     │   │ knobs, permalink│
- │ 0.000% diff    │   │ → template     │   │ sheet → you pick │   │ on the pick     │
- └────────────────┘   └────────────────┘   └──────────────────┘   └─────────────────┘
+ ┌────────────────┐   ┌────────────────┐   ┌──────────────────┐   ┌────────────────┐
+ │ 0. BELİRTEÇLER │ → │ 1. YENİDEN GİYDİR│ → │ 2. 3 TASARIM YÖNÜ│ → │ 3. AYAR PANELİ │
+ │ sabit değerler →│   │ metin · marka ·│   │ geçersiz kılma   │   │ 10–15 canlı    │
+ │ var(--rx-*)     │   │ varlıklar · font│   │ dosyaları, yan   │   │ ayar, kalıcı URL│
+ │ %0,000 fark     │   │ → şablon        │   │ yana; seçiminiz  │   │ seçiminizden    │
+ └────────────────┘   └────────────────┘   └──────────────────┘   └────────────────┘
 ```
 
-- **Tokenize** — `tokenize-css.js` rewrites the clone's stylesheet so every measured value flows through `var(--rx-<role>, <original>)` (declarations only, never selectors — Tailwind arbitrary-value classes taught us that). Verified at **0.000 % round-trip diff**, so every knob is free.
-- **Re-skin** — the mandatory phase. Copy keeps the original's *shape* (headline lengths ±20 %, card counts), brand goes into the slots, decorative assets are regenerated from the original's *composition* (never identity — logos, people, product shots get replaced), licensed fonts swap for metric-compatible open pairs, analytics and endpoints are scrubbed.
-- **Directions** — asks *subtle / medium / big* and *any aesthetics in mind?* first, then three, not five. Each is a data-only overrides file (tokens + motion + shader props + assets) that differs from the others on ≥3 forks: palette mood, type pairing, hero treatment, density, motion personality, surface. Rendered **live side by side** on a `/directions.html` gallery page (iframes of the dev server — real shaders, real motion, synced scroll, click-through fullscreen, a *pick* button); you pick.
-- **Tweak panel** — `tweak-panel.js` on the winner: grouped live controls for CSS vars, motion params, and shader props, state serialized into `#rx=` so every URL is a permalink, *Copy JSON* exports a new direction. Dev-only, toggled with the backtick key.
+- **Belirteçlere ayırma** — `tokenize-css.js`, klonun stil sayfasını yeniden yazar; ölçülen her değer `var(--rx-<role>, <original>)` üzerinden akar. Yalnızca bildirimler değiştirilir, seçiciler değil — Tailwind'in keyfî değerleri gibi durumlarda güvenlidir.
+- **Yeniden giydirme** — zorunlu aşamadır. Metin, özgün sitenin *biçimini* korur (başlık uzunlukları ±%20, kart sayıları); marka öğeleri ayrılmış alanlara yerleştirilir, dekoratif varlıklar özgün referanslardan hareketle yeniden üretilir.
+- **Tasarım yönleri** — önce *ince / orta / iddialı* bir değişiklik düzeyi ve aklınızdaki estetik sorulur; sonra beş değil üç seçenek hazırlanır. Her seçenek yalnızca veriden oluşan bir geçersiz kılma dosyasıdır (belirteçler + hareket + shader özellikleri + varlıklar); yan yana karşılaştırılır.
+- **Ayar paneli** — seçilen tasarımda `tweak-panel.js` CSS değişkenleri, hareket parametreleri ve shader özellikleri için gruplandırılmış canlı kontroller sunar. Durum `#rx=` içine serileştirilir, böylece her URL paylaşılabilir; ayrıca *Copy JSON* seçeneği bulunur.
 
 ```
 /remix-site output/www.example.com/
 /remix-site output/www.example.com/ --phase panel
 ```
 
-## Case studies
+## Örnek çalışmalar
 
-| Site | Stack found | GPU | DOM diff @1440 | Notes |
+| Site | Bulunan teknoloji yığını | GPU | 1440'da DOM farkı | Notlar |
 |---|---|---|---|---|
-| [plinthai.xyz](examples/plinthai-teardown.md) | Next.js + Tailwind + framer-motion | Paper Shaders ×3 kinds | **0.00%** | Bundle was readable; shader props copied verbatim → SOURCE fidelity |
-| [fin.com](examples/fin-teardown.md) | Nuxt + Lenis + GSAP + CSS scroll-timelines | TresJS globe + Canvas2D hash grid | **0.02%** | Globe rebuilt approximately from confirmed uniforms; hash grid ported 1:1 from source |
+| [plinthai.xyz](examples/plinthai-teardown.md) | Next.js + Tailwind + framer-motion | 3 tür Paper Shaders | **%0,00** | Paket okunabilirdi; shader parametreleri doğrudan kopyalandı → kaynakla aynı aslına uygunluk |
+| [fin.com](examples/fin-teardown.md) | Nuxt + Lenis + GSAP + CSS scroll-timelines | TresJS küresi + Canvas2D hash ızgarası | **%0,02** | Küre, doğrulanmış uniform değerlerinden yaklaşık olarak yeniden oluşturuldu; hash ızgarası… |
 
-Both teardowns are in [`examples/`](examples/) as samples of the output, along with the [QA harness](examples/qa-diff.mjs).
+Her iki teardown da çıktı örnekleri olarak [`examples/`](examples/) klasöründe; ayrıca [QA aracı](examples/qa-diff.mjs) da burada bulunur.
 
-## What it can and can't do
+## Yapabildikleri ve sınırları
 
-**Pixel-identical, verified:** layout, type, color, spacing, images, CSS animations, scroll-driven CSS, hover states. Strongest on framework sites with scoped/utility CSS — i.e. most modern marketing sites.
+**Piksel düzeyinde eşleşme ve doğrulama:** yerleşim, tipografi, renk, aralıklar, görseller, CSS animasyonları, kaydırma tabanlı CSS ve üzerine gelme durumları. Özellikle kapsamlı/yardımcı CSS kullanan framework sitelerinde başarılıdır — yani modern sitelerin çoğunda.
 
-**Close, honestly labeled:** custom WebGL/shader effects. Textures, uniforms, camera, and scroll states come out of the runtime; the rebuild reads as the same effect but isn't the same shader unless `shader-extract` captures the frame. The report says SOURCE / PARTIAL / approximate and never upgrades.
+**Yakın sonuç, açıkça etiketlenmiş:** özel WebGL/shader efektleri. Dokular, uniform değerler, kamera ve kaydırma durumları çalışma zamanından alınır; yeniden yapılan efekt aynı görünümü verir ama aynı shader değildir.
 
-**Rebuilt by observation:** JS state machines (theme flips, content swaps). Thresholds are sampled at fine grain around each transition before implementing — a flip is often binary where you'd assume scrubbed, and the trigger is often a *different* element than the one that changes.
+**Gözlemle yeniden oluşturulanlar:** JS durum makineleri (tema geçişleri, içerik değişimleri). Uygulamadan önce her geçişin çevresindeki eşikler hassas biçimde örneklenir — geçiş çoğu zaman ara değerlerden ziyade ikili bir durumdur.
 
-**Breaks on:** bot walls / Cloudflare challenges, login-gated pages, per-user server content, and anything whose interesting part is a backend — this clones the *page*, not the app.
+**Çalışmadığı durumlar:** bot engelleri / Cloudflare sınamaları, giriş gerektiren sayfalar, kullanıcıya özel sunucu içeriği ve önemli işlevleri arka uca bağlı olan uygulamalar. Bu araç *sayfayı* klonlar, uygulamayı değil.
 
-## Lessons baked in (so you don't relearn them)
+## Yeniden öğrenmenize gerek kalmasın diye edinilen dersler
 
-- Init scripts are function-scoped in Playwright — probes must be exported onto `window` (`build-bundle.js` does this).
-- `reducedMotion: 'reduce'` in the QA context changes the *original's* JS behavior → phantom diffs. Freeze motion with injected CSS instead.
-- `waitUntil: 'networkidle'` hangs against a Vite dev server (HMR socket).
-- Scroll triggers computed at load go stale when lazy images shift layout; refresh on document-height change.
-- SPA frameworks only render the *active* state — inactive tab panels don't exist in the capture. Click through and snapshot each.
-- Check for CSS-variable drivers (`color-mix(... var(--progress))`) before assuming a class toggle does anything.
-- When the original renders an effect wrapper conditionally, your mount element must be visually inert, or the fallback shows a blank box.
+- Playwright'ta başlatma betikleri fonksiyon kapsamındadır — araştırma betikleri `window` nesnesine aktarılmalıdır (`build-bundle.js` bunu yapar).
+- QA bağlamında `reducedMotion: 'reduce'` kullanmak özgün sayfanın JS davranışını değiştirir ve hayalet farklara neden olur. Hareketi enjekte edilen CSS ile dondurun.
+- `waitUntil: 'networkidle'`, Vite geliştirme sunucusundaki HMR soketi nedeniyle beklemede kalır.
+- Sayfa yüklenirken hesaplanan kaydırma tetikleyicileri, tembel yüklenen görseller düzeni kaydırınca geçersizleşir; belge yüksekliği değiştiğinde yenileyin.
+- SPA çerçeveleri yalnızca etkin durumu işler — etkin olmayan sekme panelleri yakalamada bulunmaz. Her sekmeye tıklayıp ayrı ayrı görüntü alın.
+- Bir sınıf geçişinin hiçbir etkisi olmadığını varsaymadan önce CSS değişkeni sürücülerini (`color-mix(... var(--progress))`) kontrol edin.
+- Özgün sayfa bir efekt sarmalayıcısını koşullu oluşturuyorsa, yedek görünümün boş kutu göstermemesi için montaj öğeniz görsel olarak etkisiz olmalıdır.
 
-Full detail in [`skills/clone-site/references/`](skills/clone-site/references/).
+Ayrıntıların tamamı [`skills/clone-site/references/`](skills/clone-site/references/) altında.
 
-## Guardrails
+## Kullanım ilkeleri
 
-Clone for migration, recovery of your own lost source, or learning how a build works. Don't pass off someone's brand or design as your own, and don't use this for phishing or impersonation — if a target looks like it exists to be impersonated (a bank login, a wallet, a checkout), the skill stops and asks. Logos, brand assets, copy, photos of people, and **licensed fonts** (the clone will happily download them for local study; that is not a license to redistribute) belong to their owners.
+Klonlama işlemini taşıma, kendi kaybolan kaynak kodunuzu kurtarma veya bir yapının nasıl çalıştığını öğrenme amacıyla kullanın. Başkasının markasını ya da tasarımını kendinizinmiş gibi sunmayın ve bunu kimlik avı veya taklit amacıyla kullanmayın —
 
-## Credits
+## Katkıda bulunanlar
 
-`shader-extract` wraps the MIT-licensed [web-shader-extractor](https://github.com/lixiaolin94/skills) by lixiaolin94 — see [`ATTRIBUTION.md`](skills/shader-extract/ATTRIBUTION.md). The teardown template and common-reveals cheat sheet grew out of a community `site-teardown` skill whose analysis half was folded in here; its WebFetch-based extraction was replaced with runtime probes.
+`shader-extract`, lixiaolin94 tarafından geliştirilen MIT lisanslı [web-shader-extractor](https://github.com/lixiaolin94/skills) aracını sarar — [`ATTRIBUTION.md`](skills/shader-extract/ATTRIBUTION.md) dosyasına bakın. Teardown…
 
-## License
+## Lisans
 
-MIT for everything in this repo except the vendored engine, which carries its own MIT license upstream.
+Depodaki her şey MIT lisanslıdır; vendored motor kendi upstream MIT lisansını taşır.
